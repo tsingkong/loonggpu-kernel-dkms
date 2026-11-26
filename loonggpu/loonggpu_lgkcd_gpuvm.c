@@ -333,9 +333,17 @@ static int loonggpu_lgkcd_remove_eviction_fence(struct loonggpu_bo *bo,
 					struct loonggpu_lgkcd_fence ***ef_list,
 					unsigned int *ef_count)
 {
-#if !defined(LG_DMA_RESV_REPLACE_FENCES)
-	lg_dma_resv_t *resv = bo->tbo.base.resv;
-	lg_dma_resv_list_t *old, *new;
+	WARN_ONCE(1, "loonggpu: loonggpu_lgkcd_remove_eviction_fence is not properly implemented, do not expect it to work");
+	return 0;
+
+	/*
+	 * TODO: note that dma_resv_get_list has been removed upstream
+	 * and lg_dma_resv_get_list has never been adjusted properly after
+	 * that.
+	 */
+#if 0
+	struct dma_resv *resv = bo->tbo.base.resv;
+	struct dma_resv_list *old, *new;
 	unsigned int i, j, k;
 
 	if (!ef && !ef_list)
@@ -362,7 +370,7 @@ static int loonggpu_lgkcd_remove_eviction_fence(struct loonggpu_bo *bo,
 		struct dma_fence *f;
 
 		f = rcu_dereference_protected(old->shared[i],
-					      lg_dma_resv_held(resv));
+					      dma_resv_held(resv));
 
 		if ((ef && f->context == ef->base.context) ||
 		    (!ef && to_loonggpu_lgkcd_fence(f)))
@@ -400,7 +408,7 @@ static int loonggpu_lgkcd_remove_eviction_fence(struct loonggpu_bo *bo,
 		struct dma_fence *f;
 
 		f = rcu_dereference_protected(new->shared[i],
-					      lg_dma_resv_held(resv));
+					      dma_resv_held(resv));
 		if (!ef)
 			(*ef_list)[k++] = to_loonggpu_lgkcd_fence(f);
 		else

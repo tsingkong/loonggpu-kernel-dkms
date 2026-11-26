@@ -101,7 +101,7 @@ const struct drm_gem_object_funcs loonggpu_gem_object_funcs = {
 int loonggpu_gem_object_create(struct loonggpu_device *adev, unsigned long size,
 			     int alignment, u32 initial_domain,
 			     u64 flags, enum ttm_bo_type type,
-			     lg_dma_resv_t *resv,
+			     struct dma_resv *resv,
 			     struct drm_gem_object **obj)
 {
 	struct loonggpu_bo *bo;
@@ -184,8 +184,8 @@ int loonggpu_gem_object_open(struct drm_gem_object *obj,
 	struct loonggpu_fpriv *fpriv = file_priv->driver_priv;
 	struct loonggpu_vm *vm = &fpriv->vm;
 	struct loonggpu_bo_va *bo_va;
-	lg_dma_resv_t *bo_resv = to_dma_resv(abo);
-	lg_dma_resv_t *root_resv = to_dma_resv(vm->root.base.bo);
+	struct dma_resv *bo_resv = to_dma_resv(abo);
+	struct dma_resv *root_resv = to_dma_resv(vm->root.base.bo);
 	struct mm_struct *mm;
 	int r;
 
@@ -274,7 +274,7 @@ int loonggpu_gem_create_ioctl(struct drm_device *dev, void *data,
 	union drm_loonggpu_gem_create *args = data;
 	uint64_t flags = args->in.domain_flags;
 	uint64_t size = args->in.bo_size;
-	lg_dma_resv_t *resv = NULL;
+	struct dma_resv *resv = NULL;
 	struct drm_gem_object *gobj;
 	uint32_t handle;
 	int r;
@@ -486,7 +486,7 @@ int loonggpu_gem_wait_idle_ioctl(struct drm_device *dev, void *data,
 	union drm_loonggpu_gem_wait_idle *args = data;
 	struct drm_gem_object *gobj;
 	struct loonggpu_bo *robj;
-	lg_dma_resv_t *resv;
+	struct dma_resv *resv;
 	uint32_t handle = args->in.handle;
 	unsigned long timeout = loonggpu_gem_timeout(args->in.timeout);
 	int r = 0;
@@ -498,7 +498,7 @@ int loonggpu_gem_wait_idle_ioctl(struct drm_device *dev, void *data,
 	}
 	robj = gem_to_loonggpu_bo(gobj);
 	resv = to_dma_resv(robj);
-	ret = lg_dma_resv_wait_timeout_rcu(resv, LG_DMA_RESV_USAGE_READ, true, true, timeout);
+	ret = dma_resv_wait_timeout(resv, LG_DMA_RESV_USAGE_READ, true, timeout);
 
 	/* ret == 0 means not signaled,
 	 * ret > 0 means signaled

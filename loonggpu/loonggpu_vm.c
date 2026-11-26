@@ -46,7 +46,7 @@ static void loonggpu_vm_bo_base_init(struct loonggpu_vm_bo_base *base,
 				   struct loonggpu_vm *vm,
 				   struct loonggpu_bo *bo)
 {
-	lg_dma_resv_t *bo_dma_resv, *root_dma_resv;
+	struct dma_resv *bo_dma_resv, *root_dma_resv;
 
 	base->vm = vm;
 	base->bo = bo;
@@ -324,7 +324,7 @@ static int loonggpu_vm_clear_bo(struct loonggpu_device *ldev,
 {
 	struct ttm_operation_ctx ctx = { true, false };
 	struct dma_fence *fence = NULL;
-	lg_dma_resv_t *resv = to_dma_resv(bo);
+	struct dma_resv *resv = to_dma_resv(bo);
 	unsigned entries;
 	struct loonggpu_ring *ring;
 	struct loonggpu_job *job;
@@ -338,7 +338,7 @@ static int loonggpu_vm_clear_bo(struct loonggpu_device *ldev,
 
 	ring = container_of(vm->entity.rq->sched, struct loonggpu_ring, sched);
 
-	r = lg_dma_resv_reserve_shared(resv, 1);
+	r = dma_resv_reserve_fences(resv, 1);
 	if (r)
 		return r;
 
@@ -818,7 +818,7 @@ static int loonggpu_vm_wait_pd(struct loonggpu_device *ldev, struct loonggpu_vm 
 			     void *owner)
 {
 	struct loonggpu_sync sync;
-	lg_dma_resv_t *resv = to_dma_resv(vm->root.base.bo);
+	struct dma_resv *resv = to_dma_resv(vm->root.base.bo);
 	int r;
 
 	loonggpu_sync_create(&sync);
@@ -984,7 +984,7 @@ restart:
 		struct loonggpu_bo *root = vm->root.base.bo;
 		struct loonggpu_ring *ring;
 		struct dma_fence *fence;
-		lg_dma_resv_t *resv = to_dma_resv(root);
+		struct dma_resv *resv = to_dma_resv(root);
 
 		ring = container_of(vm->entity.rq->sched, struct loonggpu_ring,
 				    sched);
@@ -1126,7 +1126,7 @@ int loonggpu_vm_bo_update_mapping(struct loonggpu_device *ldev,
 	struct loonggpu_job *job;
 	struct loonggpu_pte_update_params params;
 	struct dma_fence *f = NULL;
-	lg_dma_resv_t *resv;
+	struct dma_resv *resv;
 	int r;
 
 	memset(&params, 0, sizeof(params));
@@ -1236,7 +1236,7 @@ int loonggpu_vm_bo_update_mapping(struct loonggpu_device *ldev,
 	if (r)
 		goto error_free;
 
-	r = lg_dma_resv_reserve_shared(resv, 1);
+	r = dma_resv_reserve_fences(resv, 1);
 	if (r)
 		goto error_free;
 
@@ -1361,15 +1361,14 @@ int loonggpu_vm_bo_update(struct loonggpu_device *ldev,
 	dma_addr_t *pages_addr = NULL;
 	struct ttm_resource *mem;
 	struct drm_mm_node *nodes = NULL;
-	struct dma_fence *exclusive, **last_update;
-	lg_dma_resv_t *bo_resv, *root_resv;
+	struct dma_fence *exclusive = NULL, **last_update;
+	struct dma_resv *bo_resv, *root_resv;
 	u64 flags;
 	int r;
 
 	if (clear || !bo) {
 		mem = NULL;
 		nodes = NULL;
-		exclusive = NULL;
 	} else {
 		mem = bo->tbo.resource;
 		if (mem->mem_type == TTM_PL_TT) {
@@ -1377,7 +1376,12 @@ int loonggpu_vm_bo_update(struct loonggpu_device *ldev,
 		}
 
 		bo_resv = to_dma_resv(bo);
-		exclusive = lg_dma_resv_get_excl(bo_resv);
+		/*
+		 * TODO:
+		 * ref: https://git.kernel.org/torvalds/c/629be2039532
+		 * ref: https://git.kernel.org/torvalds/c/9f3cc18d19b7
+		 */
+		/* exclusive = ??? */
 	}
 
 	if (bo)
@@ -1535,14 +1539,14 @@ int loonggpu_vm_handle_moved(struct loonggpu_device *ldev,
 	spin_unlock(&vm->moved_lock);
 
 	list_for_each_entry_safe(bo_va, tmp, &moved, base.vm_status) {
-		lg_dma_resv_t *resv = to_dma_resv(bo_va->base.bo);
-		lg_dma_resv_t *root_resv = to_dma_resv(vm->root.base.bo);
+		struct dma_resv *resv = to_dma_resv(bo_va->base.bo);
+		struct dma_resv *root_resv = to_dma_resv(vm->root.base.bo);
 
 		/* Per VM BOs never need to bo cleared in the page tables */
 		if (resv == root_resv)
 			clear = false;
 		/* Try to reserve the BO to avoid clearing its ptes */
-		else if (!loonggpu_vm_debug && lg_dma_resv_trylock(resv))
+		else if (!loonggpu_vm_debug && dma_resv_trylock(resv))
 			clear = false;
 		/* Somebody else is using the BO right now */
 		else
@@ -1557,7 +1561,7 @@ int loonggpu_vm_handle_moved(struct loonggpu_device *ldev,
 		}
 
 		if (!clear && resv != root_resv)
-			lg_dma_resv_unlock(resv);
+			dma_resv_unlock(resv);
 
 	}
 
@@ -1614,7 +1618,7 @@ static void loonggpu_vm_bo_insert_map(struct loonggpu_device *ldev,
 {
 	struct loonggpu_vm *vm = bo_va->base.vm;
 	struct loonggpu_bo *bo = bo_va->base.bo;
-	lg_dma_resv_t *resv, *root_resv;
+	struct dma_resv *resv, *root_resv;
 
 	mapping->bo_va = bo_va;
 	list_add(&mapping->list, &bo_va->invalids);
@@ -1953,7 +1957,7 @@ void loonggpu_vm_bo_trace_cs(struct loonggpu_vm *vm, struct ww_acquire_ctx *tick
 	     mapping = loonggpu_vm_it_iter_next(mapping, 0, U64_MAX)) {
 		if (mapping->bo_va && mapping->bo_va->base.bo) {
 			struct loonggpu_bo *bo = mapping->bo_va->base.bo;
-			lg_dma_resv_t *resv = to_dma_resv(bo);
+			struct dma_resv *resv = to_dma_resv(bo);
 
 			if (READ_ONCE(resv->lock.ctx) != ticket)
 				continue;
@@ -2023,8 +2027,8 @@ void loonggpu_vm_bo_invalidate(struct loonggpu_device *ldev,
 
 	list_for_each_entry(bo_base, &bo->va, bo_list) {
 		struct loonggpu_vm *vm = bo_base->vm;
-		lg_dma_resv_t *root_resv = to_dma_resv(vm->root.base.bo);
-		lg_dma_resv_t *resv = to_dma_resv(bo);
+		struct dma_resv *root_resv = to_dma_resv(vm->root.base.bo);
+		struct dma_resv *resv = to_dma_resv(bo);
 		bool was_moved = bo_base->moved;
 
 		bo_base->moved = true;

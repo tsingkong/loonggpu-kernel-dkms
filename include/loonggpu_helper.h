@@ -197,7 +197,7 @@ static inline int lg_drm_hdmi_avi_infoframe_from_display_mode(
 /*
  * fix case 5
  */
-lg_dma_resv_t *lg_loonggpu_gem_prime_res_obj(struct drm_gem_object *obj);
+struct dma_resv *lg_loonggpu_gem_prime_res_obj(struct drm_gem_object *obj);
 
 #if defined(LG_DRM_DRIVER_HAS_GEM_PRIME_RES_OBJ)
 #define LG_DRM_DRIVER_GEM_PRIME_RES_OBJ_CALLBACK \

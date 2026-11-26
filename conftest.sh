@@ -2147,21 +2147,6 @@ compile_test() {
             compile_check_conftest "$CODE" "LG_DRM_SCHED_ENTITY_PUSH_JOB_REMOVES_ENTITY" "" "types"
         ;;
 
-        dma_resv_wait_timeout)
-            #
-            # Determine if the dma_resv_wait_timeout function exists.
-            #
-            # Changed by commit d3fae3b3daac09961ab871a25093b0ae404282d5 ("dma-buf:
-            # drop the _rcu postfix on function names v3") in v5.13-rc5
-            #
-            CODE="
-            #include <linux/dma-resv.h>
-            long conftest_dma_resv_wait_timeout(void) {
-                return dma_resv_wait_timeout();
-            }"
-            compile_check_conftest "$CODE" "LG_DMA_RESV_WAIT_TIMEOUT" "" "functions"
-        ;;
-
         drm_sched_job_arm)
             #
             # Determine if the drm_sched_job_arm function exists.
@@ -2688,40 +2673,6 @@ compile_test() {
             compile_check_conftest "$CODE" "LG_VGACON_TEXT_FORCE" "" "types"
         ;;
 
-
-        dma_resv_reserve_fences)
-            #
-            # Determine if dma_resv_reserve_fences exists.
-            #
-            # Changed by commit c8d4c18bfbc4ab467188dbe45cc8155759f49d9e ("dma-buf/
-            # drivers: make reserving a shared slot mandatory v4") in 5.18-rc2
-            # proting in 6.6
-            #
-            CODE="
-            #include <linux/dma-resv.h>
-            int conftest_dma_resv_reserve_fences(void) {
-                return dma_resv_reserve_fences();
-            }"
-            compile_check_conftest "$CODE" "LG_HAS_DMA_RESV_RESERVE_FENCES" "" "functions"
-        ;;
-
-        dma_resv_get_list)
-            #
-            # Determine if dma_resv_get_list exists.
-            #
-            # Changed by commit fb5ce730f21434d8100942cf1dbe1acda255fbeb ("dma-buf:
-            # rename and cleanup dma_resv_get_list v2") in v5.13-rc5
-            # proting in 6.6
-            #
-            CODE="
-            #include <linux/dma-resv.h>
-            typeof(dma_resv_get_list) conftest_dma_resv_get_list;
-            struct dma_resv_list *conftest_dma_resv_get_list(struct dma_resv *obj) {
-                return NULL;
-            }"
-            compile_check_conftest "$CODE" "LG_DMA_RESV_GET_LIST" "" "types"
-        ;;
-
         ttm_bo_evict_mm)
             #
             # Determine if ttm_bo_evict_mm exists.
@@ -2736,22 +2687,6 @@ compile_test() {
                 return ttm_bo_evict_mm();
             }"
             compile_check_conftest "$CODE" "LG_TTM_BO_EVICT_MM" "" "functions"
-        ;;
-
-        dma_resv_add_fence)
-            #
-            # Determine if dma_resv_add_fence function exists.
-            #
-            # Changed by commit 047a1b877ed48098bed71fcfb1d4891e1b54441d ("dma-buf:
-            # remove dma_resv workaround") in v5.18-rc2
-            # proting in 6.6
-            #
-            CODE="
-            #include <linux/dma-resv.h>
-            void conftest_dma_resv_add_fence(void) {
-                return dma_resv_add_fence();
-            }"
-            compile_check_conftest "$CODE" "LG_DMA_RESV_ADD_FENCE" "" "functions"
         ;;
 
         drm_sched_dependency_optimized)

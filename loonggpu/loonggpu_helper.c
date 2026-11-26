@@ -1,7 +1,7 @@
 #include "loonggpu.h"
 
 
-lg_dma_resv_t *lg_loonggpu_gem_prime_res_obj(struct drm_gem_object *obj)
+struct dma_resv *lg_loonggpu_gem_prime_res_obj(struct drm_gem_object *obj)
 {
 	struct loonggpu_bo *bo = gem_to_loonggpu_bo(obj);
 

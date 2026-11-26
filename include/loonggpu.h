@@ -322,7 +322,7 @@ struct dma_buf *loonggpu_gem_prime_export(struct drm_gem_object *gobj, int flags
 struct drm_gem_object *loonggpu_gem_prime_import(struct drm_device *dev,
 					    struct dma_buf *dma_buf);
 #if defined(LG_DRM_DRIVER_HAS_GEM_PRIME_RES_OBJ)
-lg_dma_resv_t *loonggpu_gem_prime_res_obj(struct drm_gem_object *);
+struct dma_resv *loonggpu_gem_prime_res_obj(struct drm_gem_object *);
 #endif
 void *loonggpu_gem_prime_vmap(struct drm_gem_object *obj);
 void loonggpu_gem_prime_vunmap(struct drm_gem_object *obj, void *vaddr);
@@ -384,7 +384,7 @@ void loonggpu_gem_force_release(struct loonggpu_device *adev);
 int loonggpu_gem_object_create(struct loonggpu_device *adev, unsigned long size,
 			     int alignment, u32 initial_domain,
 			     u64 flags, enum ttm_bo_type type,
-			     lg_dma_resv_t *resv,
+			     struct dma_resv *resv,
 			     struct drm_gem_object **obj);
 
 int loonggpu_mode_dumb_create(struct drm_file *file_priv,

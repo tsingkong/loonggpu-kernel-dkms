@@ -80,14 +80,15 @@ static void loonggpu_pasid_free_cb(struct dma_fence *fence,
  *
  * Free the pasid only after all the fences in resv are signaled.
  */
-void loonggpu_pasid_free_delayed(lg_dma_resv_t *resv, unsigned int pasid)
+void loonggpu_pasid_free_delayed(struct dma_resv *resv, unsigned int pasid)
 {
 	struct dma_fence *fence, **fences;
 	struct loonggpu_pasid_cb *cb;
 	unsigned count;
 	int r;
 
-	r = lg_dma_resv_get_fences_rcu(resv, NULL, &count, &fences, LG_DMA_RESV_USAGE_BOOKKEEP);
+	r = dma_resv_get_fences(resv, LG_DMA_RESV_USAGE_BOOKKEEP, &count,
+				&fences);
 	if (r)
 		goto fallback;
 
@@ -131,7 +132,7 @@ fallback:
 	/* Not enough memory for the delayed delete, as last resort
 	 * block for all the fences to complete.
 	 */
-	lg_dma_resv_wait_timeout_rcu(resv, LG_DMA_RESV_USAGE_READ, true, false, MAX_SCHEDULE_TIMEOUT);
+	dma_resv_wait_timeout(resv, LG_DMA_RESV_USAGE_READ, false, MAX_SCHEDULE_TIMEOUT);
 	loonggpu_pasid_free(pasid);
 }
 

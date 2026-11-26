@@ -258,7 +258,7 @@ int loonggpu_ttm_copy_mem_to_mem(struct loonggpu_device *adev,
 			       struct loonggpu_copy_mem *src,
 			       struct loonggpu_copy_mem *dst,
 			       uint64_t size,
-			       lg_dma_resv_t *resv,
+			       struct dma_resv *resv,
 			       struct dma_fence **f)
 {
 	struct loonggpu_ring *ring = adev->mman.buffer_funcs_ring;
@@ -338,7 +338,7 @@ static int loonggpu_move_blit(struct ttm_buffer_object *bo,
 	struct loonggpu_copy_mem src, dst;
 	struct dma_fence *fence = NULL;
 	int r;
-	lg_dma_resv_t *resv = bo->base.resv;
+	struct dma_resv *resv = bo->base.resv;
 
 	src.bo = bo;
 	dst.bo = bo;
@@ -1729,7 +1729,7 @@ error_free:
 
 int loonggpu_copy_buffer(struct loonggpu_ring *ring, uint64_t src_offset,
 		       uint64_t dst_offset, uint32_t byte_count,
-		       lg_dma_resv_t *resv, struct dma_fence **fence,
+		       struct dma_resv *resv, struct dma_fence **fence,
 		       bool direct_submit, bool vm_needs_flush)
 {
 	struct loonggpu_device *adev = ring->adev;
@@ -1803,7 +1803,7 @@ error_free:
 
 int loonggpu_fill_buffer(struct loonggpu_bo *bo,
 		       uint32_t src_data,
-		       lg_dma_resv_t *resv,
+		       struct dma_resv *resv,
 		       struct dma_fence **fence)
 {
 	struct loonggpu_device *adev = loonggpu_ttm_adev(bo->tbo.bdev);

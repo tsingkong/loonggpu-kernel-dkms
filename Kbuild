@@ -271,12 +271,10 @@ LG_HEADER_PRESENCE_TESTS = \
  linux/sched/signal.h \
  linux/sched/task.h \
  linux/sched/task_stack.h \
- linux/reservation.h \
  linux/device/class.h \
  xen/ioemu.h \
  linux/fence.h \
  linux/dma-fence.h \
- linux/dma-resv.h \
  linux/pci-dma-compat.h \
  soc/tegra/chip-id.h \
  soc/tegra/fuse.h \

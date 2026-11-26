@@ -1,6 +1,7 @@
 #include <linux/list.h>
 #include <linux/slab.h>
 #include <linux/dma-buf.h>
+#include <linux/dma-resv.h>
 #include <asm-generic/bug.h>
 #include "loonggpu.h"
 #include "loonggpu_drm.h"
@@ -12,7 +13,6 @@
 #include "loonggpu_gtt_mgr_helper.h"
 #include "loonggpu_bo_pin_helper.h"
 #include "loonggpu_sync_helper.h"
-#include "loonggpu_dma_resv_helper.h"
 
 /**
  * DOC: loonggpu_object
@@ -488,7 +488,7 @@ static int loonggpu_bo_do_create(struct loonggpu_device *adev,
 		.allow_res_evict = (bp->type != ttm_bo_type_kernel),
 	};
 	struct loonggpu_bo *bo;
-	lg_dma_resv_t *resv;
+	struct dma_resv *resv;
 	unsigned long page_align, size = bp->size;
 	size_t acc_size;
 	int r;
@@ -638,15 +638,15 @@ int loonggpu_bo_create(struct loonggpu_device *adev,
 		return r;
 
 	if ((flags & LOONGGPU_GEM_CREATE_SHADOW) && loonggpu_bo_need_backup(adev)) {
-		lg_dma_resv_t *resv = to_dma_resv(*bo_ptr);
+		struct dma_resv *resv = to_dma_resv(*bo_ptr);
 
 		if (!bp->resv)
-			WARN_ON(lg_dma_resv_lock(resv, NULL));
+			WARN_ON(dma_resv_lock(resv, NULL));
 
 		r = loonggpu_bo_create_shadow(adev, bp->size, bp->byte_align, (*bo_ptr));
 
 		if (!bp->resv)
-			lg_dma_resv_unlock(resv);
+			dma_resv_unlock(resv);
 
 		if (r)
 			loonggpu_bo_unref(bo_ptr);
@@ -673,7 +673,7 @@ int loonggpu_bo_create(struct loonggpu_device *adev,
 int loonggpu_bo_backup_to_shadow(struct loonggpu_device *adev,
 			       struct loonggpu_ring *ring,
 			       struct loonggpu_bo *bo,
-			       lg_dma_resv_t *resv,
+			       struct dma_resv *resv,
 			       struct dma_fence **fence,
 			       bool direct)
 
@@ -688,7 +688,7 @@ int loonggpu_bo_backup_to_shadow(struct loonggpu_device *adev,
 	bo_addr = loonggpu_bo_gpu_offset(bo);
 	shadow_addr = loonggpu_bo_gpu_offset(bo->shadow);
 
-	r = lg_dma_resv_reserve_shared(to_dma_resv(bo), 1);
+	r = dma_resv_reserve_fences(to_dma_resv(bo), 1);
 	if (r)
 		goto err;
 
@@ -755,7 +755,7 @@ retry:
 int loonggpu_bo_restore_from_shadow(struct loonggpu_device *adev,
 				  struct loonggpu_ring *ring,
 				  struct loonggpu_bo *bo,
-				  lg_dma_resv_t *resv,
+				  struct dma_resv *resv,
 				  struct dma_fence **fence,
 				  bool direct)
 
@@ -770,7 +770,7 @@ int loonggpu_bo_restore_from_shadow(struct loonggpu_device *adev,
 	bo_addr = loonggpu_bo_gpu_offset(bo);
 	shadow_addr = loonggpu_bo_gpu_offset(bo->shadow);
 
-	r = lg_dma_resv_reserve_shared(to_dma_resv(bo), 1);
+	r = dma_resv_reserve_fences(to_dma_resv(bo), 1);
 	if (r)
 		goto err;
 
@@ -797,7 +797,7 @@ err:
  */
 int loonggpu_bo_kmap(struct loonggpu_bo *bo, void **ptr)
 {
-	lg_dma_resv_t *resv = to_dma_resv(bo);
+	struct dma_resv *resv = to_dma_resv(bo);
 	void *kptr;
 	long r;
 
@@ -811,7 +811,7 @@ int loonggpu_bo_kmap(struct loonggpu_bo *bo, void **ptr)
 		return 0;
 	}
 
-	r = lg_dma_resv_wait_timeout_rcu(resv, LG_DMA_RESV_USAGE_WRITE, false, false, MAX_SCHEDULE_TIMEOUT);
+	r = dma_resv_wait_timeout(resv, LG_DMA_RESV_USAGE_WRITE, false, MAX_SCHEDULE_TIMEOUT);
 	if (r < 0)
 		return r;
 
@@ -1194,7 +1194,7 @@ int loonggpu_bo_set_tiling_flags(struct loonggpu_bo *bo, u64 tiling_flags)
  */
 void loonggpu_bo_get_tiling_flags(struct loonggpu_bo *bo, u64 *tiling_flags)
 {
-	lg_dma_resv_t *resv = to_dma_resv(bo);
+	struct dma_resv *resv = to_dma_resv(bo);
 	lockdep_assert_held(&resv->lock.base);
 
 	if (tiling_flags)
@@ -1389,12 +1389,12 @@ int loonggpu_bo_fault_reserve_notify(struct ttm_buffer_object *bo)
 void loonggpu_bo_fence(struct loonggpu_bo *bo, struct dma_fence *fence,
 		     bool shared)
 {
-	lg_dma_resv_t *resv = to_dma_resv(bo);
+	struct dma_resv *resv = to_dma_resv(bo);
 
-	if (shared)
-		lg_dma_resv_add_shared_fence(resv, fence);
-	else
-		lg_dma_resv_add_excl_fence(resv, fence);
+	/* TODO ref https://git.kernel.org/torvalds/c/c8d4c18bfbc4 */
+
+	dma_resv_add_fence(resv, fence, shared ? DMA_RESV_USAGE_READ :
+						 DMA_RESV_USAGE_WRITE);
 }
 
 /**
@@ -1412,7 +1412,7 @@ void loonggpu_bo_fence(struct loonggpu_bo *bo, struct dma_fence *fence,
  * 0 on success, errno otherwise.
  */
 static int loonggpu_bo_sync_wait_resv(struct loonggpu_device *adev,
-				      lg_dma_resv_t *resv,
+				      struct dma_resv *resv,
 				      enum loonggpu_sync_mode sync_mode,
 				      void *owner, bool intr, bool explicit)
 {
@@ -1459,7 +1459,7 @@ int loonggpu_bo_sync_wait(struct loonggpu_bo *bo,
  */
 u64 loonggpu_bo_gpu_offset(struct loonggpu_bo *bo)
 {
-	lg_dma_resv_t *resv = to_dma_resv(bo);
+	struct dma_resv *resv = to_dma_resv(bo);
 	struct loonggpu_device *adev = loonggpu_ttm_adev(bo->tbo.bdev);
 
 	WARN_ON_ONCE(bo->tbo.resource->mem_type == TTM_PL_SYSTEM);

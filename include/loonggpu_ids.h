@@ -43,7 +43,7 @@ struct loonggpu_vmid_mgr {
 
 int loonggpu_pasid_alloc(unsigned int bits);
 void loonggpu_pasid_free(unsigned int pasid);
-void loonggpu_pasid_free_delayed(lg_dma_resv_t *resv, unsigned int pasid);
+void loonggpu_pasid_free_delayed(struct dma_resv *resv, unsigned int pasid);
 
 bool loonggpu_vmid_had_gpu_reset(struct loonggpu_device *adev,
 			       struct loonggpu_vmid *id);

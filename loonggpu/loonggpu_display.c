@@ -140,7 +140,7 @@ int loonggpu_display_crtc_page_flip_target(struct drm_crtc *crtc,
 	struct drm_gem_object *obj;
 	struct loonggpu_flip_work *work;
 	struct loonggpu_bo *new_abo;
-	lg_dma_resv_t *resv;
+	struct dma_resv *resv;
 	unsigned long flags;
 	u64 tiling_flags;
 	int i, r;
@@ -188,8 +188,8 @@ int loonggpu_display_crtc_page_flip_target(struct drm_crtc *crtc,
 	}
 
 	resv = to_dma_resv(new_abo);
-	r = lg_dma_resv_get_fences_rcu(resv, &work->excl, &work->shared_count,
-				       &work->shared, LG_DMA_RESV_USAGE_WRITE);
+	r = dma_resv_get_fences(resv, LG_DMA_RESV_USAGE_WRITE,
+				&work->shared_count, &work->shared);
 	if (unlikely(r != 0)) {
 		DRM_ERROR("failed to get fences for buffer\n");
 		goto unpin;

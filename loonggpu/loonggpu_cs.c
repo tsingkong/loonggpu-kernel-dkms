@@ -721,7 +721,7 @@ static int loonggpu_cs_sync_rings(struct loonggpu_cs_parser *p)
 	int r;
 
 	list_for_each_entry(e, &p->validated, tv.head) {
-		lg_dma_resv_t *resv = to_dma_resv(e->robj);
+		struct dma_resv *resv = to_dma_resv(e->robj);
 		r = loonggpu_sync_resv(p->adev, &p->job->sync, resv, LOONGGPU_SYNC_ALWAYS, p->filp,
 				     loonggpu_bo_explicit_sync(e->robj));
 
@@ -831,7 +831,7 @@ static int loonggpu_cs_vm_handling(struct loonggpu_cs_parser *p)
 	if (r)
 		return r;
 
-	r = lg_dma_resv_reserve_shared(to_dma_resv(vm->root.base.bo), 1);
+	r = dma_resv_reserve_fences(to_dma_resv(vm->root.base.bo), 1);
 	if (r)
 		return r;
 
@@ -1600,7 +1600,7 @@ int loonggpu_cs_find_mapping(struct loonggpu_cs_parser *parser,
 	struct ttm_operation_ctx ctx = { false, false };
 	struct loonggpu_vm *vm = &fpriv->vm;
 	struct loonggpu_bo_va_mapping *mapping;
-	lg_dma_resv_t *resv;
+	struct dma_resv *resv;
 	int r;
 
 	addr /= LOONGGPU_GPU_PAGE_SIZE;

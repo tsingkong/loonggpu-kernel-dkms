@@ -160,7 +160,7 @@ int loonggpu_sync_fence(struct loonggpu_device *adev, struct loonggpu_sync *sync
  */
 int loonggpu_sync_resv(struct loonggpu_device *adev,
 		     struct loonggpu_sync *sync,
-		     lg_dma_resv_t *resv,
+		     struct dma_resv *resv,
 		     enum loonggpu_sync_mode mode,
 		     void *owner, bool explicit_sync)
 {

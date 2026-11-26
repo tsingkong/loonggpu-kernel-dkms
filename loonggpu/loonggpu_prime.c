@@ -123,7 +123,7 @@ loonggpu_gem_prime_import_sg_table(struct drm_device *dev,
 				 struct dma_buf_attachment *attach,
 				 struct sg_table *sg)
 {
-	lg_dma_resv_t *resv = attach->dmabuf->resv;
+	struct dma_resv *resv = attach->dmabuf->resv;
 	struct loonggpu_device *adev = dev->dev_private;
 	struct drm_gem_object *gobj;
 	struct loonggpu_bo *bo;
@@ -155,45 +155,11 @@ error:
 }
 
 static int
-__lg_dma_resv_make_exclusive(lg_dma_resv_t *obj)
+__lg_dma_resv_make_exclusive(struct dma_resv *obj)
 {
-	struct dma_fence **fences;
-	unsigned int count;
-	int r;
-
-	if (!lg_dma_resv_get_list(obj)) /* no shared fences to convert */
-		return 0;
-
-	r = lg_dma_resv_get_fences_rcu(obj, NULL, &count, &fences, 0);
-	if (r)
-		return r;
-
-	if (count == 0) {
-		/* Now that was unexpected. */
-	} else if (count == 1) {
-		lg_dma_resv_add_excl_fence(obj, fences[0]);
-		dma_fence_put(fences[0]);
-		kfree(fences);
-	} else {
-		struct dma_fence_array *array;
-
-		array = dma_fence_array_create(count, fences,
-					       dma_fence_context_alloc(1), 0,
-					       false);
-		if (!array)
-			goto err_fences_put;
-
-		lg_dma_resv_add_excl_fence(obj, &array->base);
-		dma_fence_put(&array->base);
-	}
-
+	/* TODO: ref https://git.kernel.org/torvalds/c/8c505bdc9c8b */
+	WARN_ONCE(1, "loonggpu: __lg_dma_resv_make_exclusive is not properly implemented, do not expect DMABuf to work");
 	return 0;
-
-err_fences_put:
-	while (count--)
-		dma_fence_put(fences[count]);
-	kfree(fences);
-	return -ENOMEM;
 }
 
 /**
@@ -214,7 +180,7 @@ static int loonggpu_gem_map_attach(struct dma_buf *dma_buf,
 	struct drm_gem_object *obj = dma_buf->priv;
 	struct loonggpu_bo *bo = gem_to_loonggpu_bo(obj);
 	struct loonggpu_device *adev = loonggpu_ttm_adev(bo->tbo.bdev);
-	lg_dma_resv_t *resv = to_dma_resv(bo);
+	struct dma_resv *resv = to_dma_resv(bo);
 	long r;
 
 	r = drm_gem_map_attach(dma_buf, attach);

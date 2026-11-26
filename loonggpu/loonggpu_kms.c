@@ -707,7 +707,7 @@ void loonggpu_driver_postclose_kms(struct drm_device *dev,
 	struct loonggpu_fpriv *fpriv = file_priv->driver_priv;
 	struct loonggpu_bo_list *list;
 	struct loonggpu_bo *pd;
-	lg_dma_resv_t *resv;
+	struct dma_resv *resv;
 	unsigned int pasid;
 	int handle;
 

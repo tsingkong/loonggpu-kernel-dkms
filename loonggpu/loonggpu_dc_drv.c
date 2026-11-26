@@ -1434,7 +1434,7 @@ static void loonggpu_dc_do_flip(struct drm_crtc *crtc,
 	struct loonggpu_dc *dc = adev->dc;
 	struct drm_display_mode *native_mode = &dc->native_mode;
 	struct loonggpu_ring *ring = &adev->bpipe.ring;
-	lg_dma_resv_t *resv;
+	struct dma_resv *resv;
 	uint64_t crtc_array_mode, crtc_address;
 	int align = 64;
 
@@ -1459,8 +1459,8 @@ static void loonggpu_dc_do_flip(struct drm_crtc *crtc,
 
 	/* Wait for all fences on this FB */
 	resv = to_dma_resv(abo);
-	WARN_ON(lg_dma_resv_wait_timeout_rcu(resv, LG_DMA_RESV_USAGE_READ, true, false,
-					     MAX_SCHEDULE_TIMEOUT) < 0);
+	WARN_ON(dma_resv_wait_timeout(resv, LG_DMA_RESV_USAGE_READ, false,
+				      MAX_SCHEDULE_TIMEOUT) < 0);
 
 	loonggpu_bo_unreserve(abo);
 

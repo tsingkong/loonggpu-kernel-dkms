@@ -2,8 +2,7 @@
 #define __LOONGGPU_SYNC_H__
 
 #include <linux/hashtable.h>
-
-#include "loonggpu_dma_resv_helper.h"
+#include <linux/dma-resv.h>
 
 struct dma_fence;
 struct loonggpu_device;
@@ -31,7 +30,7 @@ int loonggpu_sync_fence(struct loonggpu_device *adev, struct loonggpu_sync *sync
 		      struct dma_fence *f, bool explicit);
 int loonggpu_sync_resv(struct loonggpu_device *adev,
 		     struct loonggpu_sync *sync,
-		     lg_dma_resv_t *resv,
+		     struct dma_resv *resv,
 		     enum loonggpu_sync_mode mode,
 		     void *owner,
 		     bool explicit_sync);

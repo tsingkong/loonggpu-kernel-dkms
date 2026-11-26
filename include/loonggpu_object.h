@@ -17,7 +17,7 @@ struct loonggpu_bo_param {
 	u32				preferred_domain;
 	u64				flags;
 	enum ttm_bo_type		type;
-	lg_dma_resv_t	*resv;
+	struct dma_resv	*resv;
 };
 
 /* User space allocated BO in a VM */
@@ -241,13 +241,13 @@ u64 loonggpu_bo_gpu_offset(struct loonggpu_bo *bo);
 int loonggpu_bo_backup_to_shadow(struct loonggpu_device *adev,
 			       struct loonggpu_ring *ring,
 			       struct loonggpu_bo *bo,
-			       lg_dma_resv_t *resv,
+			       struct dma_resv *resv,
 			       struct dma_fence **fence, bool direct);
 int loonggpu_bo_validate(struct loonggpu_bo *bo);
 int loonggpu_bo_restore_from_shadow(struct loonggpu_device *adev,
 				  struct loonggpu_ring *ring,
 				  struct loonggpu_bo *bo,
-				  lg_dma_resv_t *resv,
+				  struct dma_resv *resv,
 				  struct dma_fence **fence,
 				  bool direct);
 uint32_t loonggpu_bo_get_preferred_pin_domain(struct loonggpu_device *adev,

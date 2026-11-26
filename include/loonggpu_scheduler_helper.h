@@ -2,6 +2,7 @@
 #define __LOONGGPU_SCHEDULER_HELPER_H__
 
 #include <drm/gpu_scheduler.h>
+#include "conftest.h"
 
 #if defined(LG_DRM_SCHED_PRIORITY_COUNT)
 #define LG_DRM_SCHED_PRIORITY_MAX DRM_SCHED_PRIORITY_COUNT

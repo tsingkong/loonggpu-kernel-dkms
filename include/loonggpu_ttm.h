@@ -2,9 +2,9 @@
 #define __LOONGGPU_TTM_H__
 
 #include <drm/gpu_scheduler.h>
-#include "loonggpu_ttm_helper.h"
+#include <linux/dma-resv.h>
 
-#include "loonggpu_dma_resv_helper.h"
+#include "loonggpu_ttm_helper.h"
 
 #define LOONGGPU_PL_DOORBELL	(TTM_PL_PRIV + 0)
 
@@ -104,18 +104,18 @@ void loonggpu_ttm_set_buffer_funcs_status(struct loonggpu_device *adev,
 
 int loonggpu_copy_buffer(struct loonggpu_ring *ring, uint64_t src_offset,
 		       uint64_t dst_offset, uint32_t byte_count,
-		       lg_dma_resv_t *resv,
+		       struct dma_resv *resv,
 		       struct dma_fence **fence, bool direct_submit,
 		       bool vm_needs_flush);
 int loonggpu_ttm_copy_mem_to_mem(struct loonggpu_device *adev,
 			       struct loonggpu_copy_mem *src,
 			       struct loonggpu_copy_mem *dst,
 			       uint64_t size,
-			       lg_dma_resv_t *resv,
+			       struct dma_resv *resv,
 			       struct dma_fence **f);
 int loonggpu_fill_buffer(struct loonggpu_bo *bo,
 			uint32_t src_data,
-			lg_dma_resv_t *resv,
+			struct dma_resv *resv,
 			struct dma_fence **fence);
 
 int loonggpu_mmap(struct file *filp, struct vm_area_struct *vma);
