@@ -58,13 +58,15 @@ static void loonggpu_vm_bo_base_init(struct loonggpu_vm_bo_base *base,
 
 	list_add_tail(&base->bo_list, &bo->va);
 
-	if (bo->tbo.type == ttm_bo_type_kernel)
-		list_move(&base->vm_status, &vm->relocated);
-
 	bo_dma_resv = to_dma_resv(bo);
 	root_dma_resv = to_dma_resv(vm->root.base.bo);
 	if (bo_dma_resv != root_dma_resv)
 		return;
+
+	if (bo->tbo.type == ttm_bo_type_kernel)
+		list_move(&base->vm_status, &vm->relocated);
+	else
+		list_move(&base->vm_status, &vm->idle);
 
 	if (bo->preferred_domains &
 	    loonggpu_mem_type_to_domain(bo->tbo.resource->mem_type))
@@ -954,7 +956,7 @@ restart:
 					   struct loonggpu_vm_bo_base,
 					   vm_status);
 		bo_base->moved = false;
-		list_del_init(&bo_base->vm_status);
+		list_move(&bo_base->vm_status, &vm->idle);
 
 		bo = bo_base->bo->parent;
 		if (!bo)
